@@ -94,6 +94,10 @@ internal const val SONG_END_EXTRA = "kradio.songend"
 /** 재생 중인 방송이 20초 넘게 소리가 없음 (DJ가 송출을 멈춘 개인 방송 등). 지금 채널에만 */
 internal const val SILENT_EXTRA = "kradio.silent"
 internal const val SILENT_TEXT = "소리 없는 방송이에요 (쉬는 중)"
+/** 연결이 연속으로 안 될 때 안내 (재연결은 뒤에서 계속). 앱 상태 줄·알림·오토 부제에 같은 문구 */
+internal const val NOTICE_EXTRA = "kradio.notice"
+internal const val UNREACHABLE_TEXT = "연결 안 됨 · 방송 쉬는 중일 수 있어요"
+internal const val OFFLINE_TEXT = "인터넷 연결 없음 · 연결되면 다시 재생해요"
 private const val RESOLVE_CACHE_MS = 10 * 60 * 1000L // 해석한 주소 10분간 재사용
 private const val MAX_RETRY_DELAY_MS = 30_000L       // 재연결 최대 대기 간격
 
@@ -157,6 +161,7 @@ class PlaybackService : MediaLibraryService() {
     // 소리 없는 방송 감지
     private val silenceMeter = SilenceMeter()
     @Volatile private var silentNow = false
+    @Volatile private var connectNotice: String? = null   // 연결 실패 안내 문구 (없으면 null)
     private var quietWatchJob: Job? = null   // (silenceJob은 음량 0 자동 정지용으로 이미 있음)
     private var lastTransitionId: String? = null   // 직전 채널 (재생 목록 교체 중 채널이 바뀌었는지 판단)
     private var retryForId: String? = null   // 재연결을 예약한 채널 (채널이 바뀌면 예약·횟수 초기화)
@@ -547,6 +552,12 @@ class PlaybackService : MediaLibraryService() {
         retryCount++
         retryForId = exo.currentMediaItem?.mediaId
         Log.w("KRadio", "재연결 예약: ${delayMs}ms 후 (${retryCount}번째) - $reason")
+        // 연속 3번 실패: "재연결 중" 대신 원인 안내 (폰이 오프라인이면 인터넷 문제, 아니면 방송 쪽일 가능성)
+        if (retryCount >= 3) {
+            val online = runCatching { connectivity.activeNetwork != null }.getOrDefault(true)
+            val notice = if (online) UNREACHABLE_TEXT else OFFLINE_TEXT
+            if (notice != connectNotice) { connectNotice = notice; scope.launch { updateNowPlaying() } }
+        }
         retryJob = scope.launch {
             delay(delayMs)
             // 방송사 주소가 바뀌어 끊겼을 수 있으니 채널 설정도 새로 받아서 반영
@@ -569,6 +580,7 @@ class PlaybackService : MediaLibraryService() {
         retryJob = null
         retryCount = 0
         retryForId = null
+        if (connectNotice != null) { connectNotice = null; scope.launch { updateNowPlaying() } }
     }
     /** 3초 넘게 멈췄다 재개하면, 쌓여 있던 지난 방송 대신 지금 방송(라이브 지점)부터 */
     private fun resumeAtLiveEdgeIfStale() {
@@ -870,9 +882,12 @@ class PlaybackService : MediaLibraryService() {
                 val host = cp?.persons?.takeIf { it.isNotEmpty() }?.joinToString(", ")
                 val rec = recents[ch.id]
                 val span = if (song != null) songSpans[ch.id] else null
-                val silent = silentNow && i == exo.currentMediaItemIndex
-                val artist = if (silent) SILENT_TEXT else song?.let { "♪ $it" } ?: program?.let { programLabel(it) } ?: ch.group
-                val subtitle = if (silent) SILENT_TEXT else song?.let { "♪ $it" } ?: program?.let { programWithTime(it) } ?: ch.group
+                val isCur = i == exo.currentMediaItemIndex
+                val silent = silentNow && isCur
+                // 지금 채널 안내: 연결 실패가 우선, 그다음 무음
+                val notice = if (!isCur) null else connectNotice ?: if (silent) SILENT_TEXT else null
+                val artist = notice ?: song?.let { "♪ $it" } ?: program?.let { programLabel(it) } ?: ch.group
+                val subtitle = notice ?: song?.let { "♪ $it" } ?: program?.let { programWithTime(it) } ?: ch.group
                 // 항목에는 로고 주소만. 재생 중 채널의 그림 데이터는 nowPlayingMeta()가 내보낼 때 붙임
                 val wantArt = logoUri(ch)
 
@@ -886,6 +901,7 @@ class PlaybackService : MediaLibraryService() {
                     cur.extras?.getString(HOST_EXTRA) == host &&
                     cur.extras?.getString(COVER_ART_EXTRA) == coverArt &&
                     (cur.extras?.getBoolean(SILENT_EXTRA, false) ?: false) == silent &&
+                    cur.extras?.getString(NOTICE_EXTRA) == notice &&
                     cur.extras?.getStringArrayList(RECENT_EXTRA) == rec &&
                     cur.extras?.getLong(SONG_START_EXTRA, 0L) == (span?.get(0) ?: 0L) &&
                     cur.extras?.getLong(SONG_END_EXTRA, 0L) == (span?.get(1) ?: 0L)) {
@@ -901,7 +917,7 @@ class PlaybackService : MediaLibraryService() {
                                 .setSubtitle(subtitle)
                                 .setArtworkUri(wantArt)
                                 .setArtworkData(null, null)
-                                .setExtras(songBundle(song, songArt, cover, host, rec, span, coverArt, silent))
+                                .setExtras(songBundle(song, songArt, cover, host, rec, span, coverArt, silent, notice))
                                 .build()
                         )
                         .build()
@@ -1244,8 +1260,9 @@ class PlaybackService : MediaLibraryService() {
         span: LongArray? = null,
         coverArt: String? = null,
         silent: Boolean = false,
+        notice: String? = null,
     ): android.os.Bundle? =
-        if (song == null && cover == null && host == null && recent == null && !silent) null
+        if (song == null && cover == null && host == null && recent == null && !silent && notice == null) null
         else android.os.Bundle().apply {
             song?.let { putString(SONG_EXTRA, it) }
             if (song != null) art?.let { putString(SONG_ART_EXTRA, it) }
@@ -1255,6 +1272,7 @@ class PlaybackService : MediaLibraryService() {
             span?.let { putLong(SONG_START_EXTRA, it[0]); putLong(SONG_END_EXTRA, it[1]) }
             coverArt?.let { putString(COVER_ART_EXTRA, it) }
             if (silent) putBoolean(SILENT_EXTRA, true)
+            notice?.let { putString(NOTICE_EXTRA, it) }
         }
 
     /**

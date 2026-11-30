@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private var now by mutableLongStateOf(System.currentTimeMillis())
     private var currentId by mutableStateOf<String?>(null)
     private var previewStation by mutableStateOf<WebStation?>(null)   // 인터넷 방송 찾기에서 미리 듣는 방송
+    private var serviceNotice: String? = null   // 서비스가 보낸 지금 채널 안내 문구
     private var previewErrors = 0   // 미리 듣기 연결 실패 횟수 (2번이면 포기)
     private var isOn by mutableStateOf(false)
     private var status by mutableStateOf("채널 목록 불러오는 중...")
@@ -455,9 +456,11 @@ class MainActivity : ComponentActivity() {
                     host = mediaMetadata.extras?.getString(HOST_EXTRA)
                     recent = mediaMetadata.extras?.getStringArrayList(RECENT_EXTRA) ?: emptyList()
                     songSpan = spanOf(mediaMetadata.extras)
-                    // 소리 없는 방송(DJ가 송출을 멈춘 개인 방송 등): 상태 줄에 안내, 소리가 다시 나면 지움
-                    if (mediaMetadata.extras?.getBoolean(SILENT_EXTRA, false) == true) status = SILENT_TEXT
-                    else if (status == SILENT_TEXT) status = ""
+                    // 서비스가 붙인 안내(연결 안 됨·인터넷 없음·소리 없음): 상태 줄에 표시, 풀리면 지움
+                    val n = mediaMetadata.extras?.getString(NOTICE_EXTRA)
+                    serviceNotice = n
+                    if (n != null) status = n
+                    else if (status in setOf(SILENT_TEXT, UNREACHABLE_TEXT, OFFLINE_TEXT)) status = ""
                 }
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     isOn = playWhenReady
@@ -476,7 +479,7 @@ class MainActivity : ComponentActivity() {
                         status = "지금 안 나오는 방송이에요"
                         return
                     }
-                    status = "연결 끊김 · 재연결 중..."
+                    status = serviceNotice ?: "연결 끊김 · 재연결 중..."   // 안내가 떠 있으면 덮어쓰지 않음
                 }
             })
             tryPlayShortcut()

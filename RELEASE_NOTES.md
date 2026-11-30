@@ -8,6 +8,7 @@ Changes marked **Data** are delivered through the remote channel config or EPG f
 
 ### Added
 - Tapping a channel in the list or tile view now also opens the full-screen player, so more people discover it. It can be turned off in Settings → Display ("Open the full-screen player when a channel is tapped").
+- After three failed connection attempts in a row the player stops saying "reconnecting" and explains instead: "not connecting · the station may be off air", or "no internet connection" when the phone is offline. Reconnection keeps going in the background and the notice disappears once playback resumes. Shown in the app, notification and Android Auto, like the silent-stream notice.
 
 ---
 
