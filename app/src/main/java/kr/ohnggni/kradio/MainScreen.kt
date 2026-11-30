@@ -146,6 +146,7 @@ fun MainScreen(
     songSpan: Pair<Long, Long>?,   // 지금 곡 시작·끝 (대형 재생기 진행 막대)
     enabled: Boolean,
     onChannelClick: (Channel) -> Unit,
+    openBigOnPlay: Boolean,   // 채널을 누르면 큰 재생기도 열기 (설정)
     onPlayStop: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -292,7 +293,7 @@ fun MainScreen(
                             down = ch.id in downIds,
                             favorite = ch.id in favorites,
                             enabled = enabled,
-                            onClick = { onChannelClick(ch) },
+                            onClick = { onChannelClick(ch); if (openBigOnPlay) big = true },
                             modifier = Modifier.padding(vertical = TILE_VGAP / 2),
                         )
                     } else {
@@ -304,7 +305,7 @@ fun MainScreen(
                             down = ch.id in downIds,
                             favorite = ch.id in favorites,
                             enabled = enabled,
-                            onClick = { onChannelClick(ch) },
+                            onClick = { onChannelClick(ch); if (openBigOnPlay) big = true },
                         )
                     }
                 }

@@ -4,6 +4,13 @@ Changes marked **Data** are delivered through the remote channel config or EPG f
 
 ---
 
+## 1.17.0 (Unreleased)
+
+### Added
+- Tapping a channel in the list or tile view now also opens the full-screen player, so more people discover it. It can be turned off in Settings → Display ("Open the full-screen player when a channel is tapped").
+
+---
+
 ## 1.16.1 (2026-11-25)
 
 ### Added

@@ -43,6 +43,8 @@ fun SettingsScreen(
     startupChannel: String?,
     textScale: Int,
     onSaveTextScale: (Int) -> Unit,
+    openBigOnPlay: Boolean,
+    onSetOpenBigOnPlay: (Boolean) -> Unit,
     themeMode: Int,
     themeFrom: Int,
     themeTo: Int,
@@ -106,6 +108,13 @@ fun SettingsScreen(
                 title = "글자 크기",
                 value = TextScale.label(textScale),
                 onClick = { editTextScale = true }
+            )
+            SwitchRow(
+                title = "채널을 누르면 큰 재생기 열기",
+                value = if (openBigOnPlay) "목록·타일에서 채널을 누르면 큰 재생기가 함께 열려요"
+                        else "하단 재생기를 눌러야 큰 재생기가 열려요",
+                checked = openBigOnPlay,
+                onChange = onSetOpenBigOnPlay,
             )
 
             SectionTitle("데이터 출처", IconSecData)
@@ -238,6 +247,25 @@ private val IconSecData = svgIcon("sec_data",
     "M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13c2.76,0 5,-2.24 5,-5 0,-2.64 -2.05,-4.78 -4.65,-4.96z")
 private val IconSecInfo = svgIcon("sec_info",
     "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,17h-2v-6h2v6zM13,9h-2V7h2v2z")
+
+/** 켜고 끄는 설정 줄 (줄 어디를 눌러도 바뀜) */
+@Composable
+private fun SwitchRow(title: String, value: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
 
 @Composable
 private fun SettingRow(

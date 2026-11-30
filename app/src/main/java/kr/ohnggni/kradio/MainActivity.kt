@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
 
     private var appVolume by mutableIntStateOf(100)
     private var textScale by mutableIntStateOf(TextScale.FOLLOW)   // 앱 안 글자 크기
+    private var openBigOnPlay by mutableStateOf(true)   // 채널을 누르면 큰 재생기 열기
     private var themeMode by mutableIntStateOf(ThemeMode.FOLLOW)   // 폰 설정 따름 / 밝게 / 어둡게 / 일몰~일출 / 시간 지정
     private var themeRev by mutableIntStateOf(0)                     // 테마 시간 설정이 바뀔 때마다 +1
     private var downIds by mutableStateOf<Set<String>>(emptySet())  // 서버 점검에서 문제 있는 채널
@@ -131,6 +132,7 @@ class MainActivity : ComponentActivity() {
         if (key == SleepTimer.KEY) sleepAt = SleepTimer.get(this)
         if (key == AppVolume.KEY) appVolume = AppVolume.get(this)   // 위젯에서 바꾼 앱 음량 반영
         if (key == TextScale.KEY) textScale = TextScale.get(this)
+        if (key == OpenBigOnPlay.KEY) openBigOnPlay = OpenBigOnPlay.get(this)
         if (key == ThemeMode.KEY || key == ThemeMode.KEY_FROM || key == ThemeMode.KEY_TO) {
             themeMode = ThemeMode.get(this)
             themeRev++
@@ -212,6 +214,7 @@ class MainActivity : ComponentActivity() {
         }
 
         textScale = TextScale.get(this)
+        openBigOnPlay = OpenBigOnPlay.get(this)
         themeMode = ThemeMode.get(this)
         ThemeAlarm.schedule(this)   // 위젯 밝기 전환 알람이 빠졌어도 앱을 열면 다시 걸림
         setContent {
@@ -257,6 +260,7 @@ class MainActivity : ComponentActivity() {
                             songSpan = songSpan,
                             enabled = controller != null,
                             onChannelClick = { playChannel(it) },
+                            openBigOnPlay = openBigOnPlay,
                             onPlayStop = { playStop() },
                             onPrev = { controller?.seekToPrevious() },
                             onNext = { controller?.seekToNext() },
@@ -333,6 +337,8 @@ class MainActivity : ComponentActivity() {
                         startupChannel = startupChannel,
                         textScale = textScale,
                         onSaveTextScale = { TextScale.set(this, it) },
+                        openBigOnPlay = openBigOnPlay,
+                        onSetOpenBigOnPlay = { OpenBigOnPlay.set(this, it) },
                         themeMode = themeMode,
                         themeFrom = themeFrom,
                         themeTo = themeTo,

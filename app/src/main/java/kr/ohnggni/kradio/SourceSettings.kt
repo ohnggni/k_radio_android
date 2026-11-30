@@ -191,6 +191,14 @@ object TextScale {
     }
 }
 
+/** 채널 목록·타일을 눌러 재생하면 큰 재생기를 바로 열지 (기본 켬: 큰 재생기를 모르는 사람이 많아서) */
+object OpenBigOnPlay {
+    const val KEY = "open_big_on_play"
+    private fun sp(c: Context) = c.getSharedPreferences(ChannelPrefs.PREFS, Context.MODE_PRIVATE)
+    fun get(c: Context): Boolean = sp(c).getBoolean(KEY, true)
+    fun set(c: Context, v: Boolean) = sp(c).edit().putBoolean(KEY, v).apply()
+}
+
 /** 메인 화면 전체 채널 보기 방식 (목록 / 타일), 마지막 선택 기억 */
 object ChannelTab {
     const val KEY = "channel_tab"
