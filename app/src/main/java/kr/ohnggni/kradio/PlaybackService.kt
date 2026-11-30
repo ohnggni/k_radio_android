@@ -487,7 +487,7 @@ class PlaybackService : MediaLibraryService() {
         // 알림/외부 기기에서 세션을 누르면 앱 화면 열기
         val openApp = PendingIntent.getActivity(
             this, 0,
-            Intent(this, MainActivity::class.java),
+            openPlayerIntent(this),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 

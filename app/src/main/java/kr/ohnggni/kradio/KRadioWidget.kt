@@ -416,7 +416,7 @@ class KRadioWidget : GlanceAppWidget() {
                 Row(
                     GlanceModifier
                         .defaultWeight()
-                        .clickable(actionStartActivity(Intent(c, MainActivity::class.java))),
+                        .clickable(actionStartActivity(openPlayerIntent(c))),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (logo != null) {

@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
     private var appVolume by mutableIntStateOf(100)
     private var textScale by mutableIntStateOf(TextScale.FOLLOW)   // 앱 안 글자 크기
     private var openBigOnPlay by mutableStateOf(true)   // 채널을 누르면 큰 재생기 열기
+    private var bigOpen by mutableStateOf(false)   // 큰 재생기 열림 (폰에 저장 → 나갔다 와도 그대로)
     private var themeMode by mutableIntStateOf(ThemeMode.FOLLOW)   // 폰 설정 따름 / 밝게 / 어둡게 / 일몰~일출 / 시간 지정
     private var themeRev by mutableIntStateOf(0)                     // 테마 시간 설정이 바뀔 때마다 +1
     private var downIds by mutableStateOf<Set<String>>(emptySet())  // 서버 점검에서 문제 있는 채널
@@ -159,6 +160,7 @@ class MainActivity : ComponentActivity() {
             DiagLog.write(this, "화면 다시 만듦: 같은 프로세스=$activityCreatedInProcess, 보던 중 구성 변경=$stoppedForConfigChange → ${if (recreated) "자동 재생 안 함" else "새로 켠 것으로 봄"}")
         }
         activityCreatedInProcess = true
+        handleOpenBig(intent)   // 알림·위젯으로 처음 켠 경우 (onStart가 저장값을 다시 읽음)
         handleShortcut(intent)
         startupMode = StartupSettings.mode(this)
         startupChannel = StartupSettings.fixedChannel(this)
@@ -216,6 +218,7 @@ class MainActivity : ComponentActivity() {
 
         textScale = TextScale.get(this)
         openBigOnPlay = OpenBigOnPlay.get(this)
+        bigOpen = BigPlayerState.get(this)
         themeMode = ThemeMode.get(this)
         ThemeAlarm.schedule(this)   // 위젯 밝기 전환 알람이 빠졌어도 앱을 열면 다시 걸림
         setContent {
@@ -262,6 +265,8 @@ class MainActivity : ComponentActivity() {
                             enabled = controller != null,
                             onChannelClick = { playChannel(it) },
                             openBigOnPlay = openBigOnPlay,
+                            bigOpen = bigOpen,
+                            onBigChange = { setBig(it) },
                             onPlayStop = { playStop() },
                             onPrev = { controller?.seekToPrevious() },
                             onNext = { controller?.seekToNext() },
@@ -621,8 +626,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleOpenBig(intent)
         handleShortcut(intent)
         tryPlayShortcut()
+    }
+
+    /** 알림·제어센터·위젯에서 열었으면 메인 화면 + 큰 재생기 */
+    private fun handleOpenBig(i: Intent?) {
+        if (i?.getBooleanExtra(EXTRA_OPEN_BIG, false) == true) {
+            i.removeExtra(EXTRA_OPEN_BIG)   // 화면 회전 등으로 다시 처리되지 않게
+            screen = Screen.MAIN
+            setBig(true)
+        }
+    }
+
+    private fun setBig(v: Boolean) {
+        bigOpen = v
+        BigPlayerState.set(this, v)
     }
 
     private fun handleShortcut(i: Intent?) {

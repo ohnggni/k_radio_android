@@ -147,6 +147,8 @@ fun MainScreen(
     enabled: Boolean,
     onChannelClick: (Channel) -> Unit,
     openBigOnPlay: Boolean,   // 채널을 누르면 큰 재생기도 열기 (설정)
+    bigOpen: Boolean,         // 큰 재생기 열림 (MainActivity가 저장·복원)
+    onBigChange: (Boolean) -> Unit,
     onPlayStop: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -174,7 +176,7 @@ fun MainScreen(
 ) {
     val current = channels.firstOrNull { it.id == currentId } ?: extra?.takeIf { it.id == currentId }
     // 대형 재생기: 하단 재생기의 빈 곳(로고·글자)을 누르면 열림
-    var big by rememberSaveable { mutableStateOf(false) }
+    val big = bigOpen
     if (big && current != null) {
         BigPlayer(
             ch = current,
@@ -201,7 +203,7 @@ fun MainScreen(
             onSysVolume = onSysVolume,
             onToggleMute = onToggleMute,
             carMode = carMode,
-            onClose = { big = false },
+            onClose = { onBigChange(false) },
         )
     }
     // 라이트 모드: 거의 흰 바탕 위에서 흰 로고가 떠 보여서 한 단계 진한 바탕(surfaceContainer)을 깔아 로고가 카드처럼 보이게.
@@ -250,7 +252,7 @@ fun MainScreen(
                 onToggleSync = onToggleSync,
                 onToggleMute = onToggleMute,
                 carMode = carMode,
-                onOpenBig = { if (current != null) big = true },
+                onOpenBig = { if (current != null) onBigChange(true) },
             )
         }
     ) { inner ->
@@ -293,7 +295,7 @@ fun MainScreen(
                             down = ch.id in downIds,
                             favorite = ch.id in favorites,
                             enabled = enabled,
-                            onClick = { onChannelClick(ch); if (openBigOnPlay) big = true },
+                            onClick = { onChannelClick(ch); if (openBigOnPlay) onBigChange(true) },
                             modifier = Modifier.padding(vertical = TILE_VGAP / 2),
                         )
                     } else {
@@ -305,7 +307,7 @@ fun MainScreen(
                             down = ch.id in downIds,
                             favorite = ch.id in favorites,
                             enabled = enabled,
-                            onClick = { onChannelClick(ch); if (openBigOnPlay) big = true },
+                            onClick = { onChannelClick(ch); if (openBigOnPlay) onBigChange(true) },
                         )
                     }
                 }

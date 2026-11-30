@@ -191,6 +191,25 @@ object TextScale {
     }
 }
 
+/** 큰 재생기가 열려 있었는지 (나갔다 들어와도 그대로 열리게) */
+object BigPlayerState {
+    private const val KEY = "big_open"
+    private fun sp(c: Context) = c.getSharedPreferences(ChannelPrefs.PREFS, Context.MODE_PRIVATE)
+    fun get(c: Context): Boolean = sp(c).getBoolean(KEY, false)
+    fun set(c: Context, v: Boolean) = sp(c).edit().putBoolean(KEY, v).apply()
+}
+
+/**
+ * 알림·제어센터·위젯에서 앱을 여는 Intent: 이미 떠 있는 화면을 앞으로 가져오고(새 화면을 쌓지 않음)
+ * 큰 재생기를 열라는 표시를 붙임 (MainActivity.onNewIntent / onCreate에서 처리)
+ */
+fun openPlayerIntent(c: Context): android.content.Intent =
+    android.content.Intent(c, MainActivity::class.java)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .putExtra(EXTRA_OPEN_BIG, true)
+
+const val EXTRA_OPEN_BIG = "kradio.open_big"
+
 /** 채널 목록·타일을 눌러 재생하면 큰 재생기를 바로 열지 (기본 켬: 큰 재생기를 모르는 사람이 많아서) */
 object OpenBigOnPlay {
     const val KEY = "open_big_on_play"
