@@ -4,7 +4,7 @@ Changes marked **Data** are delivered through the remote channel config or EPG f
 
 ---
 
-## 1.17.1 (Unreleased)
+## 1.17.1 (2026-12-01)
 
 ### Fixed
 - The full-screen player now stays open when you leave the app and come back, and opening the app from the media notification, the quick-settings media controls or the widget brings the existing screen forward with the full-screen player instead of stacking a new screen on the channel list.
