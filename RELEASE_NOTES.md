@@ -4,7 +4,7 @@ Changes marked **Data** are delivered through the remote channel config or EPG f
 
 ---
 
-## 1.18.0 (Unreleased)
+## 1.18.0 (2026-12-03)
 
 ### Added
 - Tile size control in the tile view: the new size button next to "List" opens a small → large slider (five steps). Small sizes keep at least four tiles per row; larger sizes go down to three or two per row. The choice is remembered.
