@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +68,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -259,10 +261,12 @@ fun MainScreen(
         val grid = tab == ChannelTab.GRID
         // 즐겨찾기(최대 3개)를 맨 앞에 고정하고 나머지는 채널 관리 순서. 화면 표시만 바꾸고 이전·다음 채널 순서는 그대로
         val shown = channels.filter { it.id in favorites } + channels.filter { it.id !in favorites }
+        val ctx = LocalContext.current
+        var tileSize by remember { mutableIntStateOf(TileSize.get(ctx)) }   // 타일 크기 단계 (크기 버튼)
         BoxWithConstraints(Modifier.fillMaxSize().padding(inner)) {
-            // 타일: 한 줄에 최소 4개, 넓은 화면이면 더 많이
+            // 타일: 고른 크기로 들어가는 만큼, 단 작은 크기는 한 줄 최소 4개 (크게 고르면 3·2개까지)
             val usable = maxWidth - TILE_EDGE * 2
-            val cols = maxOf(4, ((usable + TILE_GAP) / (TILE_MIN + TILE_GAP)).toInt())
+            val cols = maxOf(TileSize.minColumns(tileSize), ((usable + TILE_GAP) / (tileSize.dp + TILE_GAP)).toInt())
             LazyVerticalGrid(
                 columns = GridCells.Fixed(if (grid) cols else 1),
                 modifier = Modifier.fillMaxSize(),
@@ -282,6 +286,7 @@ fun MainScreen(
                             Icon(IconAddChannel, contentDescription = "인터넷 방송 추가", tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp))
                         }
+                        if (grid) TileSizeButton(tileSize) { tileSize = it; TileSize.set(ctx, it) }
                         ViewToggle(grid) { onTab(if (grid) ChannelTab.LIST else ChannelTab.GRID) }
                     }
                 }
@@ -316,7 +321,6 @@ fun MainScreen(
     }
 }
 
-private val TILE_MIN = 76.dp    // 타일 최소 폭
 private val TILE_GAP = 8.dp     // 타일 사이
 private val TILE_EDGE = 12.dp   // 화면 양옆 여백 (타일형)
 private val TILE_VGAP = 10.dp   // 타일 줄 사이
@@ -524,6 +528,35 @@ private fun BannerButton(
         )
     }
 }
+/** 타일 크기: 버튼을 누르면 아래에 작게~크게 단계 막대 (OG리더 서재와 같은 방식) */
+@Composable
+private fun TileSizeButton(size: Int, onChange: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(40.dp)) {
+            Icon(IconTileSize, contentDescription = "타일 크기", tint = cs.primary, modifier = Modifier.size(22.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Column(Modifier.width(260.dp).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Text("타일 크기", style = MaterialTheme.typography.labelLarge)
+                val steps = TileSize.STEPS
+                Slider(
+                    value = steps.indexOf(size).coerceAtLeast(0).toFloat(),
+                    onValueChange = { onChange(steps[it.roundToInt().coerceIn(0, steps.size - 1)]) },
+                    valueRange = 0f..(steps.size - 1).toFloat(),
+                    steps = steps.size - 2,
+                )
+                Row {
+                    Text("작게", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                    Spacer(Modifier.weight(1f))
+                    Text("크게", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
 /** 목록 ↔ 타일 전환: 바꿀 모양의 아이콘 + 이름 */
 @Composable
 private fun ViewToggle(grid: Boolean, onClick: () -> Unit) {
@@ -1477,6 +1510,7 @@ internal fun svgIcon(name: String, d: String): ImageVector =
     ).addPath(pathData = addPathNodes(d), fill = SolidColor(Color.Black)).build()
 
 private val IconPlay = svgIcon("play", "M8,5v14l11,-7z")
+private val IconTileSize = svgIcon("tile_size", "M4,4h7v7H4V4zM13,4h7v7h-7V4zM4,13h7v7H4V13zM15,15h3v3h-3v-3zM13,13v7h7v-7h-7z")   // 타일 크기
 private val IconAddChannel = svgIcon("add_channel", "M14,10H3v2h11V10zM14,6H3v2h11V6zM18,14v-4h-2v4h-4v2h4v4h2v-4h4v-2H18zM3,16h7v-2H3V16z")   // 목록 + 더하기
 private val IconManageChannels = svgIcon("manage_channels", "M3,17v2h6v-2H3zM3,5v2h10V5H3zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2H3v2h4v2h2V9H7zM21,13v-2H11v2h10zM15,9h2V7h4V5h-4V3h-2v6z")   // 조절 막대
 private val IconHistory = svgIcon("history",

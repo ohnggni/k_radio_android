@@ -218,6 +218,18 @@ object OpenBigOnPlay {
     fun set(c: Context, v: Boolean) = sp(c).edit().putBoolean(KEY, v).apply()
 }
 
+/** 타일 보기 크기 단계 (타일 최소 폭 dp). 기본은 76dp(예전과 같음) */
+object TileSize {
+    val STEPS = listOf(64, 76, 92, 112, 140)
+    const val DEFAULT = 76
+    private const val KEY = "tile_size"
+    private fun sp(c: Context) = c.getSharedPreferences(ChannelPrefs.PREFS, Context.MODE_PRIVATE)
+    fun get(c: Context): Int = sp(c).getInt(KEY, DEFAULT).takeIf { it in STEPS } ?: DEFAULT
+    fun set(c: Context, v: Int) = sp(c).edit().putInt(KEY, v).apply()
+    /** 한 줄 최소 개수: 작은 크기는 지금처럼 4개 이상, 크게 하면 3개·2개까지 */
+    fun minColumns(v: Int): Int = when { v <= 76 -> 4; v <= 92 -> 3; else -> 2 }
+}
+
 /** 메인 화면 전체 채널 보기 방식 (목록 / 타일), 마지막 선택 기억 */
 object ChannelTab {
     const val KEY = "channel_tab"
