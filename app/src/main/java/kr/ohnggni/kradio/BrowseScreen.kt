@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +38,9 @@ private val GENRE_KO = mapOf(
 
 /** 칩으로 바로 보여줄 장르 (한글 이름, 이 순서로. 나머지는 "장르 더 보기") */
 private val PINNED_GENRES = listOf("팝·Top 40", "록", "재즈", "클래식", "일렉트로닉", "소울·R&B")
+
+/** 첫 화면 카테고리 카드 하나 */
+private class HomeCard(val title: String, val sub: String, val onClick: () -> Unit)
 
 /** 목록 화면 하나: 제목 + 받기 함수 */
 private class BrowseList(val title: String, val fetch: suspend () -> List<WebStation>)
@@ -72,7 +76,15 @@ fun BrowseScreen(
     var genre by rememberSaveable { mutableStateOf<String?>(null) }   // 선택된 칩 표시 이름 (null = 추천)
     var list by remember { mutableStateOf<BrowseList?>(null) }
     var manual by remember { mutableStateOf(false) }
-    var showGenres by remember { mutableStateOf(false) }   // 장르 더 보기 창
+    var showGenres by remember { mutableStateOf(false) }   // 장르 고르는 창
+
+    // 장르(방송 안내 서비스 분류): 자주 찾는 장르 먼저, 나머지는 가나다순
+    val cats by produceState(emptyList<RadioDirectory.Category>()) {
+        value = runCatching { RadioDirectory.musicCategories() }.getOrDefault(emptyList())
+    }
+    val labeled = cats.map { (GENRE_KO[it.name] ?: it.name) to it }
+    val pinned = PINNED_GENRES.mapNotNull { want -> labeled.firstOrNull { it.first == want } }
+    val genreList = pinned + (labeled - pinned.toSet()).sortedBy { it.first }
 
     // 목록 화면에서 뒤로 가기 → 추천 첫 화면
     androidx.activity.compose.BackHandler(enabled = list != null) { list = null; genre = null }
@@ -130,72 +142,42 @@ fun BrowseScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
-            // ---------- 장르 칩 ----------
-            item(key = "@chips") {
-                // 칩은 짧게: 추천 · K-pop + 자주 찾는 장르 몇 개 + "장르 더 보기"(나머지는 창에서 가나다순)
-                val cats by produceState(emptyList<RadioDirectory.Category>()) {
-                    value = runCatching { RadioDirectory.musicCategories() }.getOrDefault(emptyList())
-                }
-                val labeled = cats.map { (GENRE_KO[it.name] ?: it.name) to it }
-                val pinned = PINNED_GENRES.mapNotNull { want -> labeled.firstOrNull { it.first == want } }
-                val rest = (labeled - pinned.toSet()).sortedBy { it.first }
-                fun open(label: String, c: RadioDirectory.Category) {
-                    genre = label; list = BrowseList("$label 방송") { RadioDirectory.category(c.id) }
-                }
-                val chips: List<Pair<String, (() -> Unit)?>> = listOf<Pair<String, (() -> Unit)?>>(
-                    "추천" to null,
-                    "K-pop" to { genre = "K-pop"; list = BrowseList("K-pop 방송") { RadioDirectory.search("kpop") } },
-                ) + pinned.map { (label, c) -> label to { open(label, c) } } +
-                    (if (rest.isNotEmpty()) listOf<Pair<String, (() -> Unit)?>>("장르 더 보기" to { showGenres = true }) else emptyList())
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            // ---------- 주소 직접 추가 (맨 위 한 줄) ----------
+            item(key = "@manual") {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(12.dp)).background(cs.secondaryContainer)
+                        .clickable { manual = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items(chips, key = { it.first }) { (label, act) ->
-                        val inRest = rest.any { it.first == genre }
-                        FilterChip(
-                            selected = genre == label || (label == "추천" && list == null) || (label == "장르 더 보기" && inRest),
-                            onClick = { if (act == null) { list = null; genre = null } else act() },
-                            label = { Text(if (label == "장르 더 보기" && inRest) genre!! else label) },
-                        )
-                    }
-                }
-                if (showGenres) {
-                    AlertDialog(
-                        onDismissRequest = { showGenres = false },
-                        confirmButton = { TextButton(onClick = { showGenres = false }) { Text("닫기") } },
-                        title = { Text("장르") },
-                        text = {
-                            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                                rest.forEach { (label, c) ->
-                                    Text(label, style = MaterialTheme.typography.bodyLarge,
-                                        modifier = Modifier.fillMaxWidth().clickable { showGenres = false; open(label, c) }
-                                            .padding(vertical = 12.dp))
-                                }
-                            }
-                        }
-                    )
+                    Icon(BrowseIconAdd, contentDescription = null, tint = cs.onSecondaryContainer, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("주소로 직접 추가", style = MaterialTheme.typography.titleSmall, color = cs.onSecondaryContainer)
                 }
             }
-
             val current = list
             if (current == null) {
-                // ---------- 추천 첫 화면 ----------
-                ChannelRepository.internetPicks.forEach { (title, picks) ->
-                    item(key = "@picks:$title") {
-                        StationShelf(title, { Result.success(picks) }, null,
-                            addedUrls, previewUrl, onAdd, onPreview)
+                // ---------- 첫 화면: 카테고리 카드 (누르면 세로 목록) ----------
+                item(key = "@home") {
+                    val cards = ChannelRepository.internetPicks.map { (title, picks) ->
+                        HomeCard(title, "${picks.size}개") { list = BrowseList(title) { picks } }
+                    } + listOf(
+                        HomeCard("인라이브 개인 DJ", "지금 방송 중") {
+                            list = BrowseList("인라이브 · 지금 방송 중인 개인 DJ") { RadioDirectory.inliveOnAir() }
+                        },
+                        HomeCard("K-pop 방송", "찾아보기") {
+                            genre = "K-pop"; list = BrowseList("K-pop 방송") { RadioDirectory.search("kpop") }
+                        },
+                    ) + (if (genreList.isNotEmpty()) listOf(HomeCard("장르별 찾기", "${genreList.size}개 장르") { showGenres = true })
+                         else emptyList())
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        cards.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { c -> HomeCategoryCard(c, Modifier.weight(1f)) }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
                     }
-                }
-                item(key = "@inlive") {
-                    StationShelf("인라이브 · 지금 방송 중인 개인 DJ", { runCatching { RadioDirectory.inliveOnAir().take(20) } },
-                        { list = BrowseList("인라이브 · 지금 방송 중인 개인 DJ") { RadioDirectory.inliveOnAir() } },
-                        addedUrls, previewUrl, onAdd, onPreview)
-                }
-                item(key = "@kpop") {
-                    StationShelf("K-pop 방송", { runCatching { RadioDirectory.search("kpop").take(20) } },
-                        { genre = "K-pop"; list = BrowseList("K-pop 방송") { RadioDirectory.search("kpop") } },
-                        addedUrls, previewUrl, onAdd, onPreview)
                 }
             } else {
                 // ---------- 목록 (더 보기·검색·장르) ----------
@@ -204,12 +186,26 @@ fun BrowseScreen(
                 }
             }
 
-            item(key = "@manual") {
-                TextButton(onClick = { manual = true }, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-                    Text("찾는 방송이 없으면 주소 직접 입력")
+        }
+    }
+
+    if (showGenres) {
+        AlertDialog(
+            onDismissRequest = { showGenres = false },
+            confirmButton = { TextButton(onClick = { showGenres = false }) { Text("닫기") } },
+            title = { Text("장르") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    genreList.forEach { (label, c) ->
+                        Text(label, style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                showGenres = false
+                                genre = label; list = BrowseList("$label 방송") { RadioDirectory.category(c.id) }
+                            }.padding(vertical = 12.dp))
+                    }
                 }
             }
-        }
+        )
     }
 
     if (manual) {
@@ -300,6 +296,20 @@ private fun StationList(
                 }
             }
         }
+    }
+}
+
+/** 첫 화면 카테고리 카드: 이름 색 바탕 + 흰 글씨 (로고 없는 방송의 이름 타일과 같은 색 규칙) */
+@Composable
+private fun HomeCategoryCard(card: HomeCard, modifier: Modifier = Modifier) {
+    Column(
+        modifier.height(92.dp).clip(RoundedCornerShape(14.dp)).background(bannerColor(card.title))
+            .clickable(onClick = card.onClick).padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(card.title, color = Color.White, style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(card.sub, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
     }
 }
 

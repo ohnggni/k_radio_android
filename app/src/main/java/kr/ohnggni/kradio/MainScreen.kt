@@ -1346,7 +1346,7 @@ private fun NameBanner(name: String, top: Boolean = false) {   // top: 아래에
 }
 
 /** 채널명마다 고정된 진한 배경색 (이름 해시로 고름) */
-private fun bannerColor(name: String): Color {
+internal fun bannerColor(name: String): Color {
     val palette = listOf(
         0xFF534AB7, 0xFF0F6E56, 0xFF993C1D, 0xFF993556, 0xFF185FA5, 0xFF3B6D11, 0xFF854F0B, 0xFF5F5E5A
     )
@@ -1405,11 +1405,13 @@ private fun songMarquee(on: Boolean): Modifier =
 @Composable
 fun ChannelLogo(url: String?, name: String, modifier: Modifier = Modifier, fallback: String? = null) {
     val context = LocalContext.current
+    var failed by remember(url, fallback) { mutableStateOf(false) }   // 받기가 끝났는데 그림이 없음
     // url(앨범아트·표지)을 못 받으면 fallback(채널 로고). 받는 동안엔 이미 받아 둔 그림을 바로 보여줌
     val bmp by produceState(
         initialValue = url?.let { LogoCache.peek(it) } ?: fallback?.let { LogoCache.peek(it) }, url, fallback
     ) {
         value = url?.let { LogoCache.get(context, it) } ?: fallback?.let { LogoCache.get(context, it) }
+        failed = value == null
     }
     Box(
         modifier
@@ -1433,8 +1435,47 @@ fun ChannelLogo(url: String?, name: String, modifier: Modifier = Modifier, fallb
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().background(Color.White).padding(6.dp)
             )
+        } else if (failed || (url.isNullOrBlank() && fallback.isNullOrBlank())) {
+            NameTile(name)
         } else {
-            Text(name.take(1), style = MaterialTheme.typography.titleMedium)
+            Text(name.take(1), style = MaterialTheme.typography.titleMedium)   // 받는 동안
+        }
+    }
+}
+
+/** 로고가 없는 방송: 이름 해시 색 바탕에 이름을 크게 (아주 작은 칸은 첫 글자만) */
+@Composable
+private fun NameTile(name: String) {
+    val clean = name.replace(Regex("\\([^)]*\\)"), " ").trim().ifEmpty { name }
+    val words = clean.split(Regex("\\s+")).filter { w -> w.any { it.isLetterOrDigit() } }.take(3).ifEmpty { listOf("K") }
+    val latin = clean.all { it.code < 128 }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize().background(bannerColor(name)), contentAlignment = Alignment.Center) {
+        if (maxWidth < 56.dp) {
+            Text(name.take(1), color = Color.White, fontWeight = FontWeight.Black, fontSize = (maxWidth.value * 0.5f).sp)
+        } else {
+            val wPx = with(density) { maxWidth.toPx() } * 0.80f
+            val hPx = with(density) { maxHeight.toPx() } * 0.72f
+            fun tileStyle(sp: Float) = TextStyle(
+                fontSize = sp.sp, lineHeight = (sp * 1.12f).sp,
+                fontFamily = if (latin) LogoFont else null, fontWeight = FontWeight.Black,
+                textAlign = TextAlign.Center,
+            )
+            val fitSp = remember(name, wPx, hPx) {
+                var lo = 9f; var hi = 36f
+                repeat(12) {
+                    val mid = (lo + hi) / 2
+                    val st = tileStyle(mid)
+                    val widest = words.maxOf { measurer.measure(it, st, maxLines = 1, softWrap = false).size.width }
+                    val total = words.size * with(density) { (mid * 1.12f).sp.toPx() }
+                    if (widest <= wPx && total <= hPx) lo = mid else hi = mid
+                }
+                lo
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                words.forEach { w -> Text(w, color = Color.White, style = tileStyle(fitSp), maxLines = 1, softWrap = false) }
+            }
         }
     }
 }
