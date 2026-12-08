@@ -4,7 +4,7 @@ Changes marked **Data** are delivered through the remote channel config or EPG f
 
 ---
 
-## 1.19.0 (Unreleased)
+## 1.19.0 (2026-12-08)
 
 ### Added
 - Browse screen: the first screen is now a grid of category cards (recommended groups, live personal DJs, K-pop, genres) that open the list. The old genre chip row is gone; "Genres" opens the genre picker.
