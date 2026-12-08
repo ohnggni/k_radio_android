@@ -4,6 +4,16 @@ Changes marked **Data** are delivered through the remote channel config or EPG f
 
 ---
 
+## 1.19.0 (Unreleased)
+
+### Added
+- Browse screen: the first screen is now a grid of category cards (recommended groups, live personal DJs, K-pop, genres) that open the list. The old genre chip row is gone; "Genres" opens the genre picker.
+- The "add by address" action is now a button right under the search field instead of a link at the bottom.
+- Stations without a logo now show a colored name tile (same color rule as the full-screen player banner) instead of a single letter; very small spots keep the first letter.
+- **Data:** the recommended list now includes more music and ambient stations, with cover images where available. No app update needed for the list itself.
+
+---
+
 ## 1.18.0 (2026-12-03)
 
 ### Added
