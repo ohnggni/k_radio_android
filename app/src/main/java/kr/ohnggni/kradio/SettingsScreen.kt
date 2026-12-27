@@ -386,6 +386,8 @@ private fun RelayDialog(onDismiss: () -> Unit) {
         }
     }
     val loginUrl = status.substringAfter(' ', "")
+    // 저장한 주소 그대로이고 연결까지 끝났으면 버튼은 창 닫기
+    val done = active && fixed == RelaySettings.base && status == "Running"
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -435,10 +437,11 @@ private fun RelayDialog(onDismiss: () -> Unit) {
             TextButton(
                 enabled = blank || fixed != null,
                 onClick = {
+                    if (done) { onDismiss(); return@TextButton }
                     RelaySettings.set(context, fixed)
                     if (RelaySettings.tailnetTarget(fixed) == null) onDismiss() else active = true
                 }
-            ) { Text("저장") }
+            ) { Text(if (done) "확인" else "저장") }
         },
         dismissButton = {
             Row {
