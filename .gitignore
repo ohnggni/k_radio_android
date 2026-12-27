@@ -17,3 +17,4 @@ keystore.properties
 HANDOVER.md
 secrets.properties
 app/libs/
+tsbridge/go.sum

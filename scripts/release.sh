@@ -35,6 +35,7 @@ sed -i '' "s/^## $VER (Unreleased)$/## $VER ($(date +%F))/" RELEASE_NOTES.md "$N
 echo "   versionCode $OLD_CODE → $NEW_CODE, versionName $VER"
 
 echo "▶ 2. 정식 빌드 + 검증"
+./scripts/tsbridge.sh
 ./gradlew -q assembleRelease
 mkdir -p "$OUT_DIR"
 cp app/build/outputs/apk/release/app-release.apk "$APK"

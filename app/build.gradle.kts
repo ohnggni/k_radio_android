@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.session)
     implementation(libs.reorderable)
+    implementation(files("libs/tsbridge.aar"))   // scripts/tsbridge.sh 로 만듦
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.glance:glance-material3:1.1.1")
     testImplementation(libs.junit)

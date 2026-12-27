@@ -44,6 +44,16 @@ jobs:
             echo "::warning::DEBUG_KEYSTORE_B64 secret 없음 - 매번 새 개발 키로 서명됨"
           fi
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Build bridge library
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          ./scripts/tsbridge.sh
+
       - name: Build
         run: ./gradlew --no-daemon assembleDebug
 

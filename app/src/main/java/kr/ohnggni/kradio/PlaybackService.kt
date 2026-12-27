@@ -97,7 +97,7 @@ internal const val SILENT_TEXT = "소리 없는 방송이에요 (쉬는 중)"
 /** 연결이 연속으로 안 될 때 안내 (재연결은 뒤에서 계속). 앱 상태 줄·알림·오토 부제에 같은 문구 */
 internal const val NOTICE_EXTRA = "kradio.notice"
 internal const val UNREACHABLE_TEXT = "연결 안 됨 · 방송 쉬는 중일 수 있어요"
-internal const val RELAY_TEXT = "중계 서버 연결 안 됨 · Tailscale이 켜져 있는지 확인하세요"
+internal const val RELAY_TEXT = "중계 서버 연결 안 됨 · 서버와 연결 상태를 확인하세요"
 internal const val OFFLINE_TEXT = "인터넷 연결 없음 · 연결되면 다시 재생해요"
 private const val RESOLVE_CACHE_MS = 10 * 60 * 1000L // 해석한 주소 10분간 재사용
 private const val MAX_RETRY_DELAY_MS = 30_000L       // 재연결 최대 대기 간격

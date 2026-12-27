@@ -169,8 +169,8 @@ object RadioDirectory {
 
     /** 중계 서버의 방송 목록: {"stations":[{"id","name","sub"?,"logo"?}]} */
     suspend fun relayStations(c: android.content.Context): List<WebStation> = withContext(Dispatchers.IO) {
-        val base = RelaySettings.base ?: return@withContext emptyList()
-        val text = get("$base/stations.json")
+        if (RelaySettings.base == null) return@withContext emptyList()
+        val text = get(RelaySettings.realUrl(RelaySettings.SCHEME + "stations.json"))
         val a = JSONObject(text).optJSONArray("stations") ?: JSONArray()
         RelaySchedule.save(c, text)
         (0 until a.length()).mapNotNull { i ->

@@ -19,6 +19,7 @@ var (
 	mu       sync.Mutex
 	server   *tsnet.Server
 	listener net.Listener
+	current  string
 )
 
 func init() {
@@ -46,7 +47,10 @@ func Start(dir, hostname, target string) (string, error) {
 	mu.Lock()
 	defer mu.Unlock()
 	if listener != nil {
-		return listener.Addr().String(), nil
+		if current == target {
+			return listener.Addr().String(), nil
+		}
+		stopLocked()
 	}
 	os.Setenv("HOME", dir)
 	os.Setenv("TS_LOGS_DIR", dir)
@@ -59,7 +63,7 @@ func Start(dir, hostname, target string) (string, error) {
 		s.Close()
 		return "", err
 	}
-	server, listener = s, l
+	server, listener, current = s, l, target
 	go serve(s, l, target)
 	return l.Addr().String(), nil
 }
@@ -78,6 +82,9 @@ func forward(s *tsnet.Server, c net.Conn, target string) {
 	defer c.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
+	if _, err := s.Up(ctx); err != nil { // wait until the node is connected
+		return
+	}
 	r, err := s.Dial(ctx, "tcp", target)
 	if err != nil {
 		return
@@ -117,6 +124,10 @@ func Status() string {
 func Stop() {
 	mu.Lock()
 	defer mu.Unlock()
+	stopLocked()
+}
+
+func stopLocked() {
 	if listener != nil {
 		listener.Close()
 		listener = nil

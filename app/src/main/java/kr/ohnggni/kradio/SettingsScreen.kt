@@ -376,6 +376,16 @@ private fun RelayDialog(onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(saved.orEmpty()) }
     val fixed = RelaySettings.normalize(text)
     val blank = text.isBlank()
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    var active by remember { mutableStateOf(RelaySettings.tailnetTarget() != null) }
+    var status by remember { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(active) {
+        while (active) {
+            status = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { RelaySettings.tunnelStatus() }
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+    val loginUrl = status.substringAfter(' ', "")
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -386,7 +396,7 @@ private fun RelayDialog(onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = text, onValueChange = { text = it },
-                    label = { Text("서버 주소 (Tailscale)") },
+                    label = { Text("서버 주소") },
                     singleLine = true,
                     isError = !blank && fixed == null,
                     supportingText = {
@@ -403,16 +413,31 @@ private fun RelayDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "이 폰에만 저장돼요. 저장하면 인터넷 방송 찾기에 \"내 중계 방송\"이 생겨요. 들을 때는 Tailscale을 켜 두세요.",
+                    "이 폰에만 저장돼요. 저장하면 인터넷 방송 찾기에 \"내 중계 방송\"이 생겨요. Tailscale 주소면 처음 한 번만 로그인하면 돼요.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (active) {
+                    Text(
+                        when {
+                            loginUrl.isNotEmpty() -> "로그인이 필요해요."
+                            status.startsWith("Running") -> "연결됨"
+                            status == "Error" -> "연결 기능을 시작하지 못했어요."
+                            else -> "연결하는 중… $status"
+                        },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (loginUrl.isNotEmpty()) TextButton(onClick = { uri.openUri(loginUrl) }) { Text("Tailscale 로그인") }
+                }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = blank || fixed != null,
-                onClick = { RelaySettings.set(context, fixed); onDismiss() }
+                onClick = {
+                    RelaySettings.set(context, fixed)
+                    if (RelaySettings.tailnetTarget(fixed) == null) onDismiss() else active = true
+                }
             ) { Text("저장") }
         },
         dismissButton = {
