@@ -27,7 +27,7 @@ class LogoProvider : ContentProvider() {
 
     /** 프로세스가 시작될 때 가장 먼저 불림 (위젯만 떠 있는 경우 포함) */
     override fun onCreate(): Boolean {
-        context?.let { RelaySettings.init(it) }
+        context?.let { RelaySettings.init(it); RelaySchedule.init(it) }
         return true
     }
 

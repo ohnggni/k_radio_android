@@ -72,6 +72,7 @@ fun BrowseScreen(
     val previewUrl = preview?.url?.takeIf { previewOn }
     val cs = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
     var genre by rememberSaveable { mutableStateOf<String?>(null) }   // 선택된 칩 표시 이름 (null = 추천)
     var list by remember { mutableStateOf<BrowseList?>(null) }
@@ -161,7 +162,7 @@ fun BrowseScreen(
                 item(key = "@home") {
                     val relayCards = if (RelaySettings.base == null) emptyList() else listOf(
                         HomeCard("내 중계 방송", "내 서버로 듣기") {
-                            list = BrowseList("내 중계 방송") { RadioDirectory.relayStations() }
+                            list = BrowseList("내 중계 방송") { RadioDirectory.relayStations(context.applicationContext) }
                         }
                     )
                     val cards = relayCards + ChannelRepository.internetPicks.map { (title, picks) ->

@@ -27,17 +27,20 @@ data class Program(
 )
 
 class EpgData(private val byChannel: Map<String, List<Program>>) {
+    private fun programsOf(id: String): List<Program>? =
+        if (RelaySettings.isRelay(id)) RelaySchedule.programs(id) else byChannel[id]
+
     /** 지금 방송 중인 프로그램 */
     fun current(epgId: String?, now: Long = System.currentTimeMillis()): Program? =
-        epgId?.let { id -> byChannel[id]?.firstOrNull { now >= it.start && now < it.stop } }
+        epgId?.let { id -> programsOf(id)?.firstOrNull { now >= it.start && now < it.stop } }
 
     /** 다음 프로그램 */
     fun next(epgId: String?, now: Long = System.currentTimeMillis()): Program? =
-        epgId?.let { id -> byChannel[id]?.firstOrNull { it.start >= now } }
+        epgId?.let { id -> programsOf(id)?.firstOrNull { it.start >= now } }
 
     /** 화면 표시용: 짧은 편성은 건너뛰고 앞뒤 본 프로그램을 보여줌 */
     fun display(epgId: String?, now: Long = System.currentTimeMillis()): Program? {
-        val list = epgId?.let { byChannel[it] } ?: return null
+        val list = epgId?.let { programsOf(it) } ?: return null
         val idx = list.indexOfFirst { now >= it.start && now < it.stop }
         if (idx < 0) return null
         val cur = list[idx]
@@ -51,12 +54,12 @@ class EpgData(private val byChannel: Map<String, List<Program>>) {
 
     /** 꺼짐 예약용: 지금부터 이어지는 본 프로그램 최대 count개 (짧은 편성 제외) */
     fun upcoming(epgId: String?, now: Long = System.currentTimeMillis(), count: Int = 4): List<Program> {
-        val list = epgId?.let { byChannel[it] } ?: return emptyList()
+        val list = epgId?.let { programsOf(it) } ?: return emptyList()
         return list.filter { it.stop > now && it.stop - it.start >= SHORT_MS }.take(count)
     }
     /** 켜짐 예약용: 지금부터 hours시간 안에 시작하는 본 프로그램 목록 */
     fun schedule(epgId: String?, now: Long = System.currentTimeMillis(), hours: Int = 36): List<Program> {
-        val list = epgId?.let { byChannel[it] } ?: return emptyList()
+        val list = epgId?.let { programsOf(it) } ?: return emptyList()
         val end = now + hours * 3600_000L
         return list.filter { it.start > now && it.start < end && it.stop - it.start >= SHORT_MS }
     }

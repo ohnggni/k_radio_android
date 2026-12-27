@@ -593,6 +593,7 @@ class MainActivity : ComponentActivity() {
             url = url,
             logo = logo,
             sub = sub,
+            epg = url.takeIf { RelaySettings.isRelay(it) },
         )
         updatePrefs(
             prefs.copy(
@@ -816,7 +817,8 @@ class MainActivity : ComponentActivity() {
     /** 미리 듣는 방송을 하단 재생기에 보여줄 임시 채널 (채널 목록엔 안 들어감) */
     private fun previewChannel(): Channel? = previewStation?.let {
         Channel(id = previewId(it), name = it.name, group = "미리 듣기", type = "direct", url = it.url, logo = it.logo,
-            sub = it.sub.takeIf { _ -> RelaySettings.isRelay(it.url) })
+            sub = it.sub.takeIf { _ -> RelaySettings.isRelay(it.url) },
+            epg = it.url.takeIf { u -> RelaySettings.isRelay(u) })
     }
 
     /** 같은 방송을 듣는 중이면 정지, 아니면 그 방송만 재생 */

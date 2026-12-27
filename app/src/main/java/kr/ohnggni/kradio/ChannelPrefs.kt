@@ -47,6 +47,7 @@ object ChannelPrefs {
                         url = c.getString("url"),
                         logo = c.optString("logo").ifEmpty { null },
                         sub = c.optString("sub").ifEmpty { null },
+                        epg = c.getString("url").takeIf { RelaySettings.isRelay(it) },
                     )
                 }
             } ?: emptyList()

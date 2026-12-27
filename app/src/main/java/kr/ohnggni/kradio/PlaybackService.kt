@@ -864,6 +864,7 @@ class PlaybackService : MediaLibraryService() {
             val count = exo.mediaItemCount
             if (count == 0) return
 
+            scope.launch { RelaySchedule.refresh(applicationContext) }   // 하루 한 번, 서버를 설정한 폰만
             val epg = EpgRepository.load(this, SourceSettings.epgUrl(this), quiet = true)
             val byId = allChannels.associateBy { it.id }
             var changed = false
@@ -1506,6 +1507,7 @@ class PlaybackService : MediaLibraryService() {
                     type = "direct",
                     url = pvUrl,
                     logo = ex?.getString(PREVIEW_LOGO),
+                    epg = pvUrl.takeIf { RelaySettings.isRelay(it) },
                 )
                 previewChannel = ch
                 resolvedCache.remove(ch.id)
