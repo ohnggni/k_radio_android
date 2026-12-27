@@ -385,7 +385,7 @@ class MainActivity : ComponentActivity() {
                     Screen.BROWSE -> BrowseScreen(
                         addedUrls = prefs.custom.mapNotNull { it.url }.toSet(),
                         onAdd = { st ->
-                            addCustom(st.name, st.url, st.logo)
+                            addCustom(st.name, st.url, st.logo, st.sub.takeIf { RelaySettings.isRelay(st.url) })
                             Toast.makeText(this, "'${st.name}' 추가했어요", Toast.LENGTH_SHORT).show()
                         },
                         onAddManual = { name, url, logo ->
@@ -584,14 +584,15 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { runCatching { WidgetUpdater.push(this@MainActivity) } }
     }
 
-    private fun addCustom(name: String, url: String, logo: String?) {
+    private fun addCustom(name: String, url: String, logo: String?, sub: String? = null) {
         val ch = Channel(
             id = ChannelPrefs.newCustomId(),
             name = name,
-            group = ChannelPrefs.CUSTOM_GROUP,
+            group = sub ?: ChannelPrefs.CUSTOM_GROUP,
             type = "direct",
             url = url,
             logo = logo,
+            sub = sub,
         )
         updatePrefs(
             prefs.copy(
@@ -814,7 +815,8 @@ class MainActivity : ComponentActivity() {
 
     /** 미리 듣는 방송을 하단 재생기에 보여줄 임시 채널 (채널 목록엔 안 들어감) */
     private fun previewChannel(): Channel? = previewStation?.let {
-        Channel(id = previewId(it), name = it.name, group = "미리 듣기", type = "direct", url = it.url, logo = it.logo)
+        Channel(id = previewId(it), name = it.name, group = "미리 듣기", type = "direct", url = it.url, logo = it.logo,
+            sub = it.sub.takeIf { _ -> RelaySettings.isRelay(it.url) })
     }
 
     /** 같은 방송을 듣는 중이면 정지, 아니면 그 방송만 재생 */

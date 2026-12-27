@@ -985,7 +985,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun prefetchRemoteLogos(list: List<Channel>) {
         val urls = list.mapNotNull { effectiveLogo(it) }
-            .filter { it.startsWith("http") && it !in prefetchedLogos }
+            .filter { (it.startsWith("http") || RelaySettings.isRelay(it)) && it !in prefetchedLogos }
             .distinct()
         if (urls.isEmpty()) return
         prefetchedLogos += urls

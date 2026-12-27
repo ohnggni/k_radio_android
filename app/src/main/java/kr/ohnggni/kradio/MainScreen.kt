@@ -670,7 +670,7 @@ private fun ChannelRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    if (down) "방송 연결 문제를 확인하고 있어요" else song?.let { "♪ $it" } ?: program?.label() ?: "편성 정보 없음",
+                    if (down) "방송 연결 문제를 확인하고 있어요" else song?.let { "♪ $it" } ?: program?.label() ?: ch.sub ?: "편성 정보 없음",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -820,7 +820,7 @@ private fun PlayerBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val sub = status.ifEmpty { song?.let { "♪ $it" } ?: program?.label() ?: "" }
+                    val sub = status.ifEmpty { song?.let { "♪ $it" } ?: program?.label() ?: ch?.sub ?: "" }
                     Text(
                         sub.ifEmpty { " " },
                         style = MaterialTheme.typography.bodySmall,
@@ -1088,7 +1088,7 @@ private fun BigInfo(
                 Spacer(Modifier.width(8.dp))
                 SoundBars(isOn, cs.primary)
             }
-            val info = programInfo(program, host, clock)
+            val info = programInfo(program, host, clock).ifEmpty { ch.sub.orEmpty() }
             if (info.isNotEmpty()) {
                 Text(info, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1519,7 +1519,7 @@ object LogoCache {
         val file = File(dir, url.hashCode().toString())
         if (!file.exists()) {
             val tmp = File(dir, file.name + ".tmp")
-            val conn = URI(url).toURL().openConnection() as HttpURLConnection
+            val conn = URI(RelaySettings.realUrl(url)).toURL().openConnection() as HttpURLConnection
             conn.connectTimeout = 5000
             conn.readTimeout = 10_000
             try {

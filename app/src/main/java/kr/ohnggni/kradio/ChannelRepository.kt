@@ -27,6 +27,7 @@ data class Channel(
     val logo: String? = null,         // 로고 (asset:///logos/... 또는 인터넷 주소)
     val nowPlaying: String? = null,   // 실시간 선곡 정보 채널 ID (없으면 선곡 정보 기능 끔)
     val cover: String? = null,        // 프로그램 표지 채널 ID (없으면 nowPlaying 값 사용. 선곡은 없고 표지만 있는 방송용)
+    val sub: String? = null,          // 방송 소개 (편성표가 없는 채널에서 방송 정보 자리에 표시)
 )
 
 object ChannelRepository {
@@ -153,7 +154,7 @@ object ChannelRepository {
         when (ch.type) {
             "direct" -> {
                 val raw = ch.url ?: error("[${ch.id}] url 없음")
-                val url = if (RelaySettings.isRelay(raw)) RelaySettings.streamUrl(raw) else raw
+                val url = RelaySettings.realUrl(raw)
                 if (isPlaylistUrl(url)) resolvePlaylist(url, ch.headers)
                     ?: error("[${ch.id}] 재생 목록에 방송 주소 없음") else url
             }

@@ -25,7 +25,11 @@ import java.security.MessageDigest
  */
 class LogoProvider : ContentProvider() {
 
-    override fun onCreate(): Boolean = true
+    /** 프로세스가 시작될 때 가장 먼저 불림 (위젯만 떠 있는 경우 포함) */
+    override fun onCreate(): Boolean {
+        context?.let { RelaySettings.init(it) }
+        return true
+    }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") throw SecurityException("읽기 전용")
@@ -82,7 +86,7 @@ class LogoProvider : ContentProvider() {
         if (seg.size == 2 && seg[0] == REMOTE) {
             val ctx = context ?: return "image/png"
             val url = runCatching { File(remoteDir(ctx), "${seg[1]}.url").readText() }.getOrNull()
-            return url?.let { URLConnection.guessContentTypeFromName(Uri.parse(it).path) } ?: "image/png"
+            return url?.let { Uri.parse(it).path }?.let { URLConnection.guessContentTypeFromName(it) } ?: "image/png"
         }
         return "image/png"
     }
@@ -103,7 +107,7 @@ class LogoProvider : ContentProvider() {
             MessageDigest.getInstance("SHA-1").digest(url.toByteArray())
                 .joinToString("") { "%02x".format(it) }
 
-        private fun isRemote(logo: String) = logo.startsWith("http://") || logo.startsWith("https://")
+        private fun isRemote(logo: String) = logo.startsWith("http://") || logo.startsWith("https://") || RelaySettings.isRelay(logo)
 
         /** 채널 로고 설정값 → 외부에서 열 수 있는 content:// 주소 */
         fun uriFor(context: Context, logo: String?): Uri? {
@@ -141,7 +145,7 @@ class LogoProvider : ContentProvider() {
         private fun download(url: String, dest: File): Boolean {
             val tmp = File(dest.parentFile, dest.name + ".tmp")
             return try {
-                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                val conn = (URL(RelaySettings.realUrl(url)).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8_000
                     readTimeout = 8_000
                     instanceFollowRedirects = true

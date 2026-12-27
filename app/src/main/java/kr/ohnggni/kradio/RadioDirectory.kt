@@ -178,7 +178,8 @@ object RadioDirectory {
             WebStation(
                 name = o.optString("name").trim().ifEmpty { id },
                 url = RelaySettings.SCHEME + id,
-                logo = o.optString("logo").trim().ifBlank { null },
+                logo = o.optString("logo").trim().ifBlank { null }
+                    ?.let { if (it.startsWith("/")) RelaySettings.SCHEME + it.removePrefix("/") else it },
                 sub = o.optString("sub").trim().ifBlank { null },
                 tag = null,
             )

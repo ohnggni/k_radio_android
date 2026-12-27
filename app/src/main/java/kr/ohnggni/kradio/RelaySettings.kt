@@ -40,8 +40,9 @@ object RelaySettings {
 
     fun isRelay(url: String?): Boolean = url?.startsWith(SCHEME) == true
 
-    /** relay:방송이름 → 실제 듣기 주소 */
-    fun streamUrl(url: String): String {
+    /** relay:이름 → 실제 주소. 다른 주소는 그대로 */
+    fun realUrl(url: String): String {
+        if (!isRelay(url)) return url
         val b = base ?: error("중계 서버 주소가 설정되지 않음")
         return "$b/${url.removePrefix(SCHEME)}"
     }

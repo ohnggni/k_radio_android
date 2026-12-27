@@ -42,10 +42,11 @@ object ChannelPrefs {
                     Channel(
                         id = c.getString("id"),
                         name = c.getString("name"),
-                        group = CUSTOM_GROUP,
+                        group = c.optString("sub").ifEmpty { CUSTOM_GROUP },
                         type = "direct",
                         url = c.getString("url"),
                         logo = c.optString("logo").ifEmpty { null },
+                        sub = c.optString("sub").ifEmpty { null },
                     )
                 }
             } ?: emptyList()
@@ -78,6 +79,7 @@ object ChannelPrefs {
                     put("name", c.name)
                     put("url", c.url)
                     c.logo?.let { put("logo", it) }
+                    c.sub?.let { put("sub", it) }
                 })
             }
         })
