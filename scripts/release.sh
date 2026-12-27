@@ -1,11 +1,17 @@
 #!/bin/bash
 # KRadio 배포 스크립트
-# 사용법: ./scripts/release.sh 1.1.0
+# 사용법: ./scripts/release.sh 1.1.0 [--quiet]
+#   --quiet: 조용한 배포 (빌드·내 폰 설치·커밋·태그만. 드라이브 업로드와 앱 내 업데이트 알림은 안 함)
 # 전제: RELEASE_NOTES.md와 앱 한글 변경 내역에 "## <버전> (Unreleased)" 항목이 있어야 함
 set -euo pipefail
 trap 'echo "   ❌ 중단됨 (release.sh ${LINENO}번째 줄)"' ERR
 
 VER="${1:?버전을 입력하세요. 예: ./scripts/release.sh 1.1.0}"
+case "${2:-}" in
+  "") QUIET= ;;
+  --quiet) QUIET=1 ;;
+  *) echo "알 수 없는 옵션: $2"; exit 1 ;;
+esac
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
@@ -26,6 +32,8 @@ grep -q "^## $VER (Unreleased)$" RELEASE_NOTES.md || {
 grep -q "^## $VER (Unreleased)$" "$NOTES_KO" || {
   echo "   $NOTES_KO에 '## $VER (Unreleased)' 항목이 없어요."; exit 1; }
 
+./scripts/tsbridge.sh
+
 echo "▶ 1. 버전 올리기"
 OLD_CODE=$(grep -E '^[[:space:]]*versionCode[[:space:]]*=' "$GRADLE_FILE" | grep -oE '[0-9]+' | head -1)
 NEW_CODE=$((OLD_CODE + 1))
@@ -35,7 +43,6 @@ sed -i '' "s/^## $VER (Unreleased)$/## $VER ($(date +%F))/" RELEASE_NOTES.md "$N
 echo "   versionCode $OLD_CODE → $NEW_CODE, versionName $VER"
 
 echo "▶ 2. 정식 빌드 + 검증"
-./scripts/tsbridge.sh
 ./gradlew -q assembleRelease
 mkdir -p "$OUT_DIR"
 cp app/build/outputs/apk/release/app-release.apk "$APK"
@@ -62,6 +69,9 @@ else
   echo "   폰이 연결되지 않아 건너뜀"
 fi
 
+if [ -n "$QUIET" ]; then
+  echo "▶ 4·5. 조용한 배포: 드라이브 업로드와 업데이트 알림은 건너뜀"
+else
 echo "▶ 4. 구글 드라이브 업로드"
 rclone copy "$APK" "$DRIVE"
 rclone ls "$DRIVE" | grep "KRadio-$VER.apk" > /dev/null || { echo "   업로드 확인 실패"; exit 1; }
@@ -83,6 +93,7 @@ git -C "$PRIV" commit -qam "Release $VER: latest version"
 git -C "$PRIV" push -q
 "$ROOT/scripts/config.sh" publish   # d 브랜치 암호문, config 브랜치 껍데기, main 루트 껍데기(6단계에서 같이 커밋)
 echo "   비공개 원본 푸시, 암호문·껍데기 갱신"
+fi
 
 echo "▶ 6. 커밋·태그·푸시"
 git add "$GRADLE_FILE" RELEASE_NOTES.md "$NOTES_KO" channels.json
