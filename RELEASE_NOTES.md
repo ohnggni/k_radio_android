@@ -4,6 +4,13 @@ Changes marked **Data** are delivered through the remote channel config or EPG f
 
 ---
 
+## 1.19.1 (Unreleased)
+
+### Changed
+- Minor fixes and improvements.
+
+---
+
 ## 1.19.0 (2026-12-08)
 
 ### Added

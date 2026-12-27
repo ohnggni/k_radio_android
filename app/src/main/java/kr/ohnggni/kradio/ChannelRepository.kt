@@ -152,7 +152,8 @@ object ChannelRepository {
     suspend fun resolve(ch: Channel): String = withContext(Dispatchers.IO) {
         when (ch.type) {
             "direct" -> {
-                val url = ch.url ?: error("[${ch.id}] url 없음")
+                val raw = ch.url ?: error("[${ch.id}] url 없음")
+                val url = if (RelaySettings.isRelay(raw)) RelaySettings.streamUrl(raw) else raw
                 if (isPlaylistUrl(url)) resolvePlaylist(url, ch.headers)
                     ?: error("[${ch.id}] 재생 목록에 방송 주소 없음") else url
             }

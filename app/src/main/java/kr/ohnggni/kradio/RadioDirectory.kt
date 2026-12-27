@@ -165,6 +165,26 @@ object RadioDirectory {
         return if (https.contains("render=json")) https else https + (if ('?' in https) "&" else "?") + "render=json"
     }
 
+    // ---------------- 개인 중계 서버 ----------------
+
+    /** 중계 서버의 방송 목록: {"stations":[{"id","name","sub"?,"logo"?}]} */
+    suspend fun relayStations(): List<WebStation> = withContext(Dispatchers.IO) {
+        val base = RelaySettings.base ?: return@withContext emptyList()
+        val a = JSONObject(get("$base/stations.json")).optJSONArray("stations") ?: JSONArray()
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            val id = o.optString("id").trim()
+            if (id.isEmpty()) return@mapNotNull null
+            WebStation(
+                name = o.optString("name").trim().ifEmpty { id },
+                url = RelaySettings.SCHEME + id,
+                logo = o.optString("logo").trim().ifBlank { null },
+                sub = o.optString("sub").trim().ifBlank { null },
+                tag = null,
+            )
+        }
+    }
+
     // ---------------- 공통 ----------------
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")

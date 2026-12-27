@@ -241,7 +241,7 @@ internal fun ChannelDialog(
 
     // 공백 정리는 저장할 때만 (입력 중에 고치면 커서가 튐)
     val u = url.trim()
-    val urlOk = if (u.isEmpty()) builtIn else (u.startsWith("http://") || u.startsWith("https://"))
+    val urlOk = if (u.isEmpty()) builtIn else (u.startsWith("http://") || u.startsWith("https://") || RelaySettings.isRelay(u))
     val valid = name.isNotBlank() && urlOk
     val uriKeyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
     val hintStyle = MaterialTheme.typography.bodySmall

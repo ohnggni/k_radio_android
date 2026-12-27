@@ -97,6 +97,7 @@ internal const val SILENT_TEXT = "소리 없는 방송이에요 (쉬는 중)"
 /** 연결이 연속으로 안 될 때 안내 (재연결은 뒤에서 계속). 앱 상태 줄·알림·오토 부제에 같은 문구 */
 internal const val NOTICE_EXTRA = "kradio.notice"
 internal const val UNREACHABLE_TEXT = "연결 안 됨 · 방송 쉬는 중일 수 있어요"
+internal const val RELAY_TEXT = "중계 서버 연결 안 됨 · Tailscale이 켜져 있는지 확인하세요"
 internal const val OFFLINE_TEXT = "인터넷 연결 없음 · 연결되면 다시 재생해요"
 private const val RESOLVE_CACHE_MS = 10 * 60 * 1000L // 해석한 주소 10분간 재사용
 private const val MAX_RETRY_DELAY_MS = 30_000L       // 재연결 최대 대기 간격
@@ -286,6 +287,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        RelaySettings.init(this)
 
         val httpFactory = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
@@ -555,7 +557,8 @@ class PlaybackService : MediaLibraryService() {
         // 연속 3번 실패: "재연결 중" 대신 원인 안내 (폰이 오프라인이면 인터넷 문제, 아니면 방송 쪽일 가능성)
         if (retryCount >= 3) {
             val online = runCatching { connectivity.activeNetwork != null }.getOrDefault(true)
-            val notice = if (online) UNREACHABLE_TEXT else OFFLINE_TEXT
+            val relay = retryForId?.let { channelById(it) }?.let { RelaySettings.isRelay(it.url) } == true
+            val notice = if (!online) OFFLINE_TEXT else if (relay) RELAY_TEXT else UNREACHABLE_TEXT
             if (notice != connectNotice) { connectNotice = notice; scope.launch { updateNowPlaying() } }
         }
         retryJob = scope.launch {
@@ -1304,7 +1307,8 @@ class PlaybackService : MediaLibraryService() {
                 ?: throw IOException("알 수 없는 채널: $id")
 
             val now = System.currentTimeMillis()
-            val cached = resolvedCache[id]?.takeIf { now - it.second < RESOLVE_CACHE_MS }?.first
+            val cached = resolvedCache[id]
+                ?.takeIf { now - it.second < RESOLVE_CACHE_MS && !RelaySettings.isRelay(ch.url) }?.first   // 중계 주소는 설정이 바뀌면 바로 반영
             val url = cached ?: try {
                 runBlocking { ChannelRepository.resolve(ch) }.also {
                     resolvedCache[id] = it to now

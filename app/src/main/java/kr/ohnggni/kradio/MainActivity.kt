@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
             appVersionCode = PackageInfoCompat.getLongVersionCode(it)
         }
         RadioDirectory.userAgent = "KRadio/$appVersionName"
+        RelaySettings.init(this)
 
         // 보고 있는 중에 폴드 접기/펴기·회전으로 화면만 다시 만들어질 때는 자동 재생하지 않음
         // - 프로세스가 새로 시작됐으면(오래 안 써서 정리됨) 새로 켠 것으로 봄 (1.10.1)
@@ -465,7 +466,7 @@ class MainActivity : ComponentActivity() {
                     val n = mediaMetadata.extras?.getString(NOTICE_EXTRA)
                     serviceNotice = n
                     if (n != null) status = n
-                    else if (status in setOf(SILENT_TEXT, UNREACHABLE_TEXT, OFFLINE_TEXT)) status = ""
+                    else if (status in setOf(SILENT_TEXT, UNREACHABLE_TEXT, RELAY_TEXT, OFFLINE_TEXT)) status = ""
                 }
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     isOn = playWhenReady

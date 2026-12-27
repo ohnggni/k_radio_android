@@ -56,6 +56,17 @@ fun SettingsScreen(
     var editStartup by remember { mutableStateOf(false) }
     var editTextScale by remember { mutableStateOf(false) }
     var editTheme by remember { mutableStateOf(false) }
+    var editRelay by remember { mutableStateOf(false) }
+
+    // 버전 줄: 잠깐 기다렸다 업데이트 폴더 열기
+    var versionTaps by remember { mutableIntStateOf(0) }
+    LaunchedEffect(versionTaps) {
+        if (versionTaps == 0) return@LaunchedEffect
+        kotlinx.coroutines.delay(700)
+        val n = versionTaps
+        versionTaps = 0
+        if (n <= 2) onOpenUpdate()
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -152,7 +163,10 @@ fun SettingsScreen(
             SettingRow(
                 title = "버전",
                 value = newVersion?.let { "$appVersion · 새 버전 $it 있음" } ?: appVersion,
-                onClick = onOpenUpdate
+                onClick = {
+                    if (versionTaps + 1 >= RelaySettings.TAPS) { versionTaps = 0; editRelay = true }
+                    else versionTaps++
+                }
             )
             SettingRow(
                 title = "변경 내역",
@@ -185,6 +199,7 @@ fun SettingsScreen(
             onSave = { onSaveEpg(it); editEpg = false }
         )
     }
+    if (editRelay) RelayDialog(onDismiss = { editRelay = false })
     if (editTheme) {
         ThemeDialog(
             current = themeMode,
@@ -347,6 +362,62 @@ private fun SourceDialog(
                 if (current != null) {
                     TextButton(onClick = { onSave(null) }) { Text("기본값으로") }
                 }
+                TextButton(onClick = onDismiss) { Text("취소") }
+            }
+        }
+    )
+}
+
+/** 사용자 서버 주소 (이 폰에만 저장) */
+@Composable
+private fun RelayDialog(onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val saved = RelaySettings.base
+    var text by remember { mutableStateOf(saved.orEmpty()) }
+    val fixed = RelaySettings.normalize(text)
+    val blank = text.isBlank()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.fillMaxWidth(0.94f),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        title = { Text("개인 중계 서버") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = text, onValueChange = { text = it },
+                    label = { Text("서버 주소 (Tailscale)") },
+                    singleLine = true,
+                    isError = !blank && fixed == null,
+                    supportingText = {
+                        Text(
+                            when {
+                                blank -> "비워두면 중계 기능을 쓰지 않아요."
+                                fixed == null -> "주소를 다시 확인하세요."
+                                else -> "저장될 주소: $fixed"
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    "이 폰에만 저장돼요. 저장하면 인터넷 방송 찾기에 \"내 중계 방송\"이 생겨요. 들을 때는 Tailscale을 켜 두세요.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = blank || fixed != null,
+                onClick = { RelaySettings.set(context, fixed); onDismiss() }
+            ) { Text("저장") }
+        },
+        dismissButton = {
+            Row {
+                if (saved != null) TextButton(onClick = { RelaySettings.set(context, null); onDismiss() }) { Text("지우기") }
                 TextButton(onClick = onDismiss) { Text("취소") }
             }
         }

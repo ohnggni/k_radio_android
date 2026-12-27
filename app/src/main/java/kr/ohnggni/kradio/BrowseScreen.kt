@@ -159,7 +159,12 @@ fun BrowseScreen(
             if (current == null) {
                 // ---------- 첫 화면: 카테고리 카드 (누르면 세로 목록) ----------
                 item(key = "@home") {
-                    val cards = ChannelRepository.internetPicks.map { (title, picks) ->
+                    val relayCards = if (RelaySettings.base == null) emptyList() else listOf(
+                        HomeCard("내 중계 방송", "내 서버로 듣기") {
+                            list = BrowseList("내 중계 방송") { RadioDirectory.relayStations() }
+                        }
+                    )
+                    val cards = relayCards + ChannelRepository.internetPicks.map { (title, picks) ->
                         HomeCard(title, "${picks.size}개") { list = BrowseList(title) { picks } }
                     } + listOf(
                         HomeCard("인라이브 개인 DJ", "지금 방송 중") {
